@@ -8,6 +8,7 @@ export interface SessionListItem {
 	updated_at: string;
 	mode: SessionMode;
 	state: ProcessState;
+	is_external?: boolean;
 }
 
 export type MessageStatus =

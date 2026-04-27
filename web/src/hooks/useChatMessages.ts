@@ -30,6 +30,7 @@ interface UseChatMessagesReturn {
 	messages: Message[];
 	isLoadingHistory: boolean;
 	isStreaming: boolean;
+	isExternal: boolean;
 	isProcessRunning: boolean;
 	mode: SessionMode;
 	status: ConnectionStatus;
@@ -65,10 +66,12 @@ export function useChatMessages({
 	const status = useWSStore((state) => state.status);
 	const actions = useWSStore((state) => state.actions);
 
-	// Sync mode from session store (updated via session list notifications)
-	const sessionModeFromStore = useSessionStore(
-		(state) => state.sessions.find((s) => s.id === sessionId)?.mode,
+	const sessionFromStore = useSessionStore((state) =>
+		state.sessions.find((s) => s.id === sessionId),
 	);
+
+	// Sync mode from session store (updated via session list notifications)
+	const sessionModeFromStore = sessionFromStore?.mode;
 	useEffect(() => {
 		if (sessionModeFromStore !== undefined) {
 			setModeState(sessionModeFromStore);
@@ -234,6 +237,7 @@ export function useChatMessages({
 		messages,
 		isLoadingHistory,
 		isStreaming,
+		isExternal: !!sessionFromStore?.is_external,
 		isProcessRunning,
 		mode,
 		status,
