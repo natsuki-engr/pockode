@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,7 +12,7 @@ import (
 var ctx = context.Background()
 
 func TestFileStore_Create(t *testing.T) {
-	store, err := NewFileStore(t.TempDir())
+	store, err := NewFileStore(t.TempDir(), "")
 	if err != nil {
 		t.Fatalf("NewFileStore failed: %v", err)
 	}
@@ -36,7 +37,7 @@ func TestFileStore_Create(t *testing.T) {
 }
 
 func TestFileStore_List(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	// Initially empty
 	sessions, err := store.List()
@@ -68,7 +69,7 @@ func TestFileStore_List(t *testing.T) {
 }
 
 func TestFileStore_Delete(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sess, _ := store.Create(ctx, "session-to-delete")
 
@@ -84,7 +85,7 @@ func TestFileStore_Delete(t *testing.T) {
 }
 
 func TestFileStore_DeleteNonExistent(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	err := store.Delete(ctx, "non-existent-id")
 	if err != nil {
@@ -93,7 +94,7 @@ func TestFileStore_DeleteNonExistent(t *testing.T) {
 }
 
 func TestFileStore_Update(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sess, _ := store.Create(ctx, "session-to-update")
 	if sess.Title != "New Chat" {
@@ -118,7 +119,7 @@ func TestFileStore_Update(t *testing.T) {
 }
 
 func TestFileStore_UpdateNonExistent(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	err := store.Update(ctx, "non-existent-id", "Title")
 	if err != ErrSessionNotFound {
@@ -127,7 +128,7 @@ func TestFileStore_UpdateNonExistent(t *testing.T) {
 }
 
 func TestFileStore_Get(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	// Get non-existent session
 	_, found, err := store.Get("non-existent")
@@ -152,7 +153,7 @@ func TestFileStore_Get(t *testing.T) {
 }
 
 func TestFileStore_Activate(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sess, _ := store.Create(ctx, "session-to-activate")
 	if sess.Activated {
@@ -177,7 +178,7 @@ func TestFileStore_Activate(t *testing.T) {
 }
 
 func TestFileStore_ActivateNonExistent(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	err := store.Activate(ctx, "non-existent-id")
 	if err != ErrSessionNotFound {
@@ -188,11 +189,11 @@ func TestFileStore_ActivateNonExistent(t *testing.T) {
 func TestFileStore_Persistence(t *testing.T) {
 	dir := t.TempDir()
 
-	store1, _ := NewFileStore(dir)
+	store1, _ := NewFileStore(dir, "")
 	sess, _ := store1.Create(ctx, "persistent-session")
 
 	// Create new store instance, should see persisted data
-	store2, _ := NewFileStore(dir)
+	store2, _ := NewFileStore(dir, "")
 	sessions, err := store2.List()
 	if err != nil {
 		t.Fatalf("List failed: %v", err)
@@ -206,7 +207,7 @@ func TestFileStore_Persistence(t *testing.T) {
 }
 
 func TestFileStore_History(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sess, _ := store.Create(ctx, "test-session")
 
@@ -246,7 +247,7 @@ func TestFileStore_History(t *testing.T) {
 }
 
 func TestFileStore_Touch_UpdatesUpdatedAt(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sess, _ := store.Create(ctx, "test-session")
 	initialUpdatedAt := sess.UpdatedAt
@@ -261,7 +262,7 @@ func TestFileStore_Touch_UpdatesUpdatedAt(t *testing.T) {
 }
 
 func TestFileStore_AppendToHistory_DoesNotUpdateTimestamp(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sess, _ := store.Create(ctx, "test-session")
 	initialUpdatedAt := sess.UpdatedAt
@@ -275,7 +276,7 @@ func TestFileStore_AppendToHistory_DoesNotUpdateTimestamp(t *testing.T) {
 }
 
 func TestFileStore_Delete_RemovesHistory(t *testing.T) {
-	store, _ := NewFileStore(t.TempDir())
+	store, _ := NewFileStore(t.TempDir(), "")
 
 	sessionID := "session-with-history"
 	store.Create(ctx, sessionID)
@@ -308,7 +309,7 @@ func TestFileStore_MigratesEmptyMode(t *testing.T) {
 		t.Fatalf("failed to write index: %v", err)
 	}
 
-	store, err := NewFileStore(dir)
+	store, err := NewFileStore(dir, "")
 	if err != nil {
 		t.Fatalf("NewFileStore failed: %v", err)
 	}
@@ -323,4 +324,110 @@ func TestFileStore_MigratesEmptyMode(t *testing.T) {
 	if sess.Mode != ModeDefault {
 		t.Errorf("expected mode to be migrated to %q, got %q", ModeDefault, sess.Mode)
 	}
+}
+
+func TestFileStore_ExternalSessions(t *testing.T) {
+	tempDir := t.TempDir()
+	homeDir := t.TempDir()
+
+	// Mock HOME for the test
+	originalHome := os.Getenv("HOME")
+	os.Setenv("HOME", homeDir)
+	defer os.Setenv("HOME", originalHome)
+
+	workDir := filepath.Join(homeDir, "my-project")
+	os.MkdirAll(workDir, 0755)
+
+	encodedPath := EncodePath(workDir)
+	externalDir := filepath.Join(homeDir, ".claude", "projects", encodedPath)
+	os.MkdirAll(externalDir, 0755)
+
+	// Create a mock external session
+	sessionID := "external-123"
+	externalPath := filepath.Join(externalDir, sessionID+".jsonl")
+	content := `{"type":"user","message":{"content":"Hello from external"}}` + "\n" +
+		`{"type":"assistant","message":{"content":[{"type":"text","text":"Hi!"}]}}` + "\n" +
+		`{"type":"result","subtype":"success"}` + "\n"
+	os.WriteFile(externalPath, []byte(content), 0644)
+
+	store, err := NewFileStore(tempDir, workDir)
+	if err != nil {
+		t.Fatalf("NewFileStore failed: %v", err)
+	}
+
+	t.Run("List includes external session", func(t *testing.T) {
+		sessions, err := store.List()
+		if err != nil {
+			t.Fatalf("List failed: %v", err)
+		}
+
+		var found *SessionMeta
+		for i := range sessions {
+			if sessions[i].ID == sessionID {
+				found = &sessions[i]
+				break
+			}
+		}
+
+		if found == nil {
+			t.Fatal("external session not found in list")
+		}
+		if found.Title != "Hello from external" {
+			t.Errorf("expected title 'Hello from external', got %q", found.Title)
+		}
+		if !found.IsExternal {
+			t.Error("expected IsExternal to be true")
+		}
+	})
+
+	t.Run("GetHistory reads external session", func(t *testing.T) {
+		history, err := store.GetHistory(context.Background(), sessionID)
+		if err != nil {
+			t.Fatalf("GetHistory failed: %v", err)
+		}
+
+		if len(history) != 3 {
+			t.Fatalf("expected 3 history records, got %d", len(history))
+		}
+
+		var first map[string]any
+		json.Unmarshal(history[0], &first)
+		if first["type"] != "message" || first["content"] != "Hello from external" {
+			t.Errorf("unexpected first record: %v", first)
+		}
+
+		var second map[string]any
+		json.Unmarshal(history[1], &second)
+		if second["type"] != "text" || second["content"] != "Hi!" {
+			t.Errorf("unexpected second record: %v", second)
+		}
+
+		var third map[string]any
+		json.Unmarshal(history[2], &third)
+		if third["type"] != "done" {
+			t.Errorf("unexpected third record: %v", third)
+		}
+	})
+
+	t.Run("External session is read-only", func(t *testing.T) {
+		ctx := context.Background()
+		if err := store.Update(ctx, sessionID, "New Title"); err != ErrExternalSessionReadOnly {
+			t.Errorf("expected ErrExternalSessionReadOnly, got %v", err)
+		}
+		if err := store.Delete(ctx, sessionID); err != ErrExternalSessionReadOnly {
+			t.Errorf("expected ErrExternalSessionReadOnly, got %v", err)
+		}
+		if err := store.Activate(ctx, sessionID); err != ErrExternalSessionReadOnly {
+			t.Errorf("expected ErrExternalSessionReadOnly, got %v", err)
+		}
+		if err := store.SetMode(ctx, sessionID, ModeYolo); err != ErrExternalSessionReadOnly {
+			t.Errorf("expected ErrExternalSessionReadOnly, got %v", err)
+		}
+		if err := store.AppendToHistory(ctx, sessionID, map[string]string{"type": "text"}); err != ErrExternalSessionReadOnly {
+			t.Errorf("expected ErrExternalSessionReadOnly, got %v", err)
+		}
+		if err := store.Touch(ctx, sessionID); err != ErrExternalSessionReadOnly {
+			t.Errorf("expected ErrExternalSessionReadOnly, got %v", err)
+		}
+	})
 }

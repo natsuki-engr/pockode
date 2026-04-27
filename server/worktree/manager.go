@@ -154,7 +154,7 @@ func (m *Manager) create(name, workDir string) (*Worktree, error) {
 		wtDataDir = filepath.Join(m.dataDir, "worktrees", name)
 	}
 
-	sessionStore, err := session.NewFileStore(wtDataDir)
+	sessionStore, err := session.NewFileStore(wtDataDir, workDir)
 	if err != nil {
 		return nil, fmt.Errorf("create session store: %w", err)
 	}

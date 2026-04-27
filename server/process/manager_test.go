@@ -69,7 +69,7 @@ func (s *mockSession) isClosed() bool {
 }
 
 func TestManager_GetOrCreateProcess_NewSession(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()
@@ -96,7 +96,7 @@ func TestManager_GetOrCreateProcess_NewSession(t *testing.T) {
 }
 
 func TestManager_GetOrCreateProcess_ExistingSession(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()
@@ -116,7 +116,7 @@ func TestManager_GetOrCreateProcess_ExistingSession(t *testing.T) {
 }
 
 func TestManager_IdleReaper(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	idleTimeout := 50 * time.Millisecond
 	m := NewManager(mock, "/tmp", store, idleTimeout)
@@ -135,7 +135,7 @@ func TestManager_IdleReaper(t *testing.T) {
 }
 
 func TestManager_Touch_PreventsReaping(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	idleTimeout := 50 * time.Millisecond
 	m := NewManager(mock, "/tmp", store, idleTimeout)
@@ -160,7 +160,7 @@ func TestManager_Touch_PreventsReaping(t *testing.T) {
 }
 
 func TestManager_Shutdown_ClosesAllProcesses(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 
@@ -184,7 +184,7 @@ func TestManager_Shutdown_ClosesAllProcesses(t *testing.T) {
 }
 
 func TestManager_Close_SpecificProcess(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()
@@ -209,7 +209,7 @@ func TestManager_Close_SpecificProcess(t *testing.T) {
 }
 
 func TestManager_HasProcess(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()
@@ -228,7 +228,7 @@ func TestManager_HasProcess(t *testing.T) {
 }
 
 func TestManager_StreamingEvents_PreventsReaping(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	idleTimeout := 50 * time.Millisecond
 	m := NewManager(mock, "/tmp", store, idleTimeout)
@@ -256,7 +256,7 @@ func TestManager_StreamingEvents_PreventsReaping(t *testing.T) {
 }
 
 func TestProcess_SetRunning_EmitsStateChange(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()
@@ -287,7 +287,7 @@ func TestProcess_SetRunning_EmitsStateChange(t *testing.T) {
 }
 
 func TestProcess_SetIdle_EmitsStateChange(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()
@@ -314,7 +314,7 @@ func TestProcess_SetIdle_EmitsStateChange(t *testing.T) {
 }
 
 func TestProcess_SendMessage_SetsRunning(t *testing.T) {
-	store, _ := session.NewFileStore(t.TempDir())
+	store, _ := session.NewFileStore(t.TempDir(), "")
 	mock := &mockAgent{}
 	m := NewManager(mock, "/tmp", store, 10*time.Minute)
 	defer m.Shutdown()

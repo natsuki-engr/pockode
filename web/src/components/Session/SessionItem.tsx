@@ -40,19 +40,30 @@ const SessionItem = memo(function SessionItem({
 
 	return (
 		<SidebarListItem
-			title={session.title}
+			title={
+				<div className="flex items-center gap-2">
+					<span className="truncate">{session.title}</span>
+					{session.is_external && (
+						<span className="shrink-0 text-[10px] bg-muted text-muted-foreground px-1 rounded uppercase font-medium">
+							Ext
+						</span>
+					)}
+				</div>
+			}
 			subtitle={formatDate(session.updated_at)}
 			isActive={isActive}
 			hasChanges={hasUnread}
 			isRunning={session.state === "running"}
 			onSelect={() => onSelect(session.id)}
 			actions={
-				<DeleteButton
-					itemName={session.title}
-					itemType="session"
-					onDelete={() => onDelete(session.id)}
-					confirmMessage={`Are you sure you want to delete "${session.title}"? This action cannot be undone.`}
-				/>
+				!session.is_external && (
+					<DeleteButton
+						itemName={session.title}
+						itemType="session"
+						onDelete={() => onDelete(session.id)}
+						confirmMessage={`Are you sure you want to delete "${session.title}"? This action cannot be undone.`}
+					/>
+				)
 			}
 		/>
 	);

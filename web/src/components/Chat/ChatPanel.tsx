@@ -42,6 +42,7 @@ function ChatPanel({
 		messages,
 		isLoadingHistory,
 		isStreaming,
+		isExternal,
 		isProcessRunning,
 		mode,
 		status,
@@ -191,7 +192,7 @@ function ChatPanel({
 		>
 			{renderContent()}
 			{/* Session action bar - only shown when not in overlay */}
-			{!overlay && (
+			{!overlay && !isExternal && (
 				<div className="flex shrink-0 items-center justify-between border-t border-th-border bg-th-bg-secondary px-3 py-1.5">
 					<ModeSelector
 						mode={mode}
@@ -213,11 +214,17 @@ function ChatPanel({
 					)}
 				</div>
 			)}
-			<InputBar
-				sessionId={sessionId}
-				onSend={handleSend}
-				canSend={status === "connected" && !isLoadingHistory}
-			/>
+			{!isExternal ? (
+				<InputBar
+					sessionId={sessionId}
+					onSend={handleSend}
+					canSend={status === "connected" && !isLoadingHistory}
+				/>
+			) : (
+				<div className="border-t border-th-border bg-th-bg-secondary px-4 py-3 text-center text-xs text-th-text-muted">
+					This is an external Claude Code session and is read-only.
+				</div>
+			)}
 		</MainContainer>
 	);
 }
