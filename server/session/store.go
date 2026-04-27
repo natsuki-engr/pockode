@@ -629,9 +629,9 @@ func (s *FileStore) convertToEventRecord(line []byte) (any, error) {
 					// We return the first tool use found to match Pockode's single-event-per-line history
 					// but it's a compromise as Claude might have multiple.
 					return map[string]any{
-						"type":       "tool_call",
-						"tool_name":  block["name"],
-						"tool_input": block["input"],
+						"type":        "tool_call",
+						"tool_name":   block["name"],
+						"tool_input":  block["input"],
 						"tool_use_id": block["id"],
 					}, nil
 				}

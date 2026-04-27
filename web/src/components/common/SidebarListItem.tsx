@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 interface Props {
-	title: string;
+	title: ReactNode;
 	subtitle?: string;
 	isActive: boolean;
 	hasChanges?: boolean;
